@@ -243,6 +243,28 @@ function parseCSVEpisodios(text) {
    Episódios de UMA série dentro do texto de uma aba:
    olha só o nome (1ª coluna) de cada linha — e só lê por completo as que batem.
 ───────────────────────────────────────────── */
+/* Aceita as duas formas de preencher a planilha de episódios:
+     • antiga: B = link  |  F..J = embeds
+     • nova  : B vazia   |  E = embed (e F..J opcionais)
+   Se a B está vazia, junta E..J em ordem (a E vira o "Player 1") e põe um "-" na B
+   só pra o resto do código não descartar a linha. Linha com B preenchida não é mexida. */
+function ajustarLinhaEpisodio(r) {
+  if ((r[1] || '').trim()) return r;
+  const limpa = function (v) {
+    v = (v || '').trim().replace(/^["']|["']$/g, '').trim();
+    const m = v.match(/<iframe[^>]*?\ssrc\s*=\s*["']([^"']+)["']/i);
+    return m ? m[1].trim() : v;
+  };
+  const embeds = [];
+  const e = limpa(r[4]);
+  if (/^(https?:)?\/\//i.test(e)) embeds.push(e);
+  for (let i = 5; i <= 9; i++) { const v = limpa(r[i]); if (v) embeds.push(v); }
+  if (!embeds.length) return r;
+  r[1] = '-';
+  for (let i = 0; i < 5; i++) r[5 + i] = embeds[i] || '';
+  return r;
+}
+
 function filtrarEpisodiosDaSerie(text, nomeNorm) {
   const out = [];
   if (!nomeNorm) return out;
@@ -254,7 +276,7 @@ function filtrarEpisodiosDaSerie(text, nomeNorm) {
     let n = memo.get(campo);
     if (n === undefined) { n = normalizeStr(campo); memo.set(campo, n); }
     if (n !== nomeNorm) continue;
-    const r = parseCSVLine(linha);
+    const r = ajustarLinhaEpisodio(parseCSVLine(linha));
     if (r[1] && r[1].trim()) out.push(r);
   }
   return out;
