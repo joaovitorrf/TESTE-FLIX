@@ -31,7 +31,9 @@ const EPISODES_WORKER = "https://shy-dream-7986.slacarambafdsosobrenome.workers.
 const EPISODE_TABS = [
   '/episodios1', '/episodios2', '/episodios3', '/episodios4',
   '/episodios5', '/episodios6', '/episodios7', '/episodios8',
-  '/episodios9', '/episodios10', '/episodios11'
+  '/episodios9', '/episodios10', '/episodios11', '/episodios12',
+  '/episodios13', '/episodios14', '/episodios15', '/episodios16',
+  '/episodios17'
 ];
 
 // Cache em memória — filmes/séries: 5 min, episódios por série: 10 min
