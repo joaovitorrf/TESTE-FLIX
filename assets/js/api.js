@@ -256,8 +256,6 @@ function ajustarLinhaEpisodio(r) {
     return m ? m[1].trim() : v;
   };
   const embeds = [];
-  const e = limpa(r[4]);
-  if (/^(https?:)?\/\//i.test(e)) embeds.push(e);
   for (let i = 5; i <= 9; i++) { const v = limpa(r[i]); if (v) embeds.push(v); }
   if (!embeds.length) return r;
   r[1] = '-';
