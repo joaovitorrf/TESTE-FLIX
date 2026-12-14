@@ -118,11 +118,11 @@ function montarHtml({ tipo, row, urlPagina }) {
   if (row) {
     titulo = nome + (ano ? ' (' + ano + ')' : '') + ' — Assistir no PipocaFlix';
     const ficha = [ehSerie ? '📺 Série' : '🎬 Filme', cats, dur].filter(Boolean).join(' • ');
-    const rodape = ' ▶ Teste grátis 3h no PipocaFlix.';
+    const rodape = ' ▶ Teste grátis 24h no PipocaFlix.';
     desc = ficha + (sin ? ' — ' + aparar(sin, Math.max(60, 200 - ficha.length - rodape.length)) : '') + rodape;
   } else {
     titulo = 'PipocaFlix — Filmes e séries online';
-    desc = 'Milhares de filmes e séries em um só lugar. Teste grátis por 3 horas, sem cartão.';
+    desc = 'Milhares de filmes e séries em um só lugar. Teste grátis por 24 horas, sem cartão.';
   }
 
   const og = [
