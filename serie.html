@@ -622,9 +622,11 @@ function renderEpisodios(){
 
     // descrição (vem do TMDB; começa escondida)
     const dw=document.createElement('div'); dw.className='ep-desc-wrap'; dw.id=epId+'-desc'; dw.hidden=true;
-    dw.innerHTML='<p class="ep-desc"></p><button type="button" class="ep-desc-toggle" hidden>Ver mais</button>';
+    dw.innerHTML='<p class="ep-desc"></p><button type="button" class="ep-desc-toggle" aria-expanded="false" hidden>Ler sinopse completa</button>';
     dw.querySelector('.ep-desc-toggle').addEventListener('click',function(){
-      const aberta=item.classList.toggle('aberta'); this.textContent=aberta?'Ver menos':'Ver mais';
+      const aberta=item.classList.toggle('aberta');
+      this.textContent=aberta?'Mostrar menos':'Ler sinopse completa';
+      this.setAttribute('aria-expanded',aberta?'true':'false');
     });
 
     item.appendChild(main); item.appendChild(chk); item.appendChild(dw);
@@ -743,10 +745,31 @@ window.addEventListener('pflix:sync',function(e){
 });
 
 /* Descrição do episódio (TMDB) + nome + capa */
+/* O botão "Ler sinopse completa" aparece quando o texto REALMENTE está cortado na tela.
+   Antes ele dependia de "texto >= 130 caracteres" — mas quantas linhas cabem depende da largura:
+   no celular uma sinopse de 80 caracteres já passava do limite, ficava cortada e sem botão. */
+function medirSinopse(item){
+  const p=item.querySelector('.ep-desc'), tg=item.querySelector('.ep-desc-toggle');
+  if(!p||!tg) return;
+  if(item.classList.contains('aberta')){ tg.hidden=false; return; }
+  // No Chrome novo (line-clamp padrão) o scrollHeight NÃO passa do clientHeight, então medir por ele não
+  // funciona. Compara a altura cortada com a altura natural (sem corte) — sem pintar nada no meio.
+  const cortada=p.getBoundingClientRect().height;
+  p.classList.add('medindo');
+  const natural=p.getBoundingClientRect().height;
+  p.classList.remove('medindo');
+  tg.hidden = !(natural > cortada + 1);
+}
+function medirTodasSinopses(){ document.querySelectorAll('#episodesList .ep-item').forEach(medirSinopse); }
+let _tmMedir=0;
+window.addEventListener('resize',function(){ clearTimeout(_tmMedir); _tmMedir=setTimeout(medirTodasSinopses,150); });
+window.addEventListener('orientationchange',function(){ setTimeout(medirTodasSinopses,250); });
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(medirTodasSinopses);
 function preencherDescricao(wrap,texto){
-  const p=wrap.querySelector('.ep-desc'), tg=wrap.querySelector('.ep-desc-toggle');
+  const p=wrap.querySelector('.ep-desc');
   p.textContent=texto; wrap.hidden=false;
-  tg.hidden = texto.length < 130;       // texto curto cabe nas 2 linhas: não precisa de "Ver mais"
+  const item=wrap.closest('.ep-item');
+  if(item) requestAnimationFrame(function(){ medirSinopse(item); });
 }
 async function enriquecerEpisodiosTMDB(temporadaAlvo){
   try{
@@ -1278,7 +1301,9 @@ document.addEventListener('DOMContentLoaded',init);
 <!-- Banner Mobile -->
 <script src="assets/js/pflix-vip.js"></script>
 <script src="assets/js/acesso-vip.js"></script><script type="module" src="assets/js/conta.js"></script>
+<script type="module" src="assets/js/notificacoes.js"></script>
 <script type="module" src="assets/js/stats.js"></script>
 <script type="module" src="assets/js/atividade.js"></script>
+<script src="assets/js/lupa-global.js" defer></script>
 </body>
 </html>

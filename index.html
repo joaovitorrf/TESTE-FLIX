@@ -153,6 +153,7 @@
       <button class="nav-dropdown-btn">Mais ▾</button>
       <div class="nav-dropdown-menu">
         <a href="como-usar.html">❓ Como Usar</a>
+    <a href="index.html?tutorial=1">🎬 Tour guiado</a>
         <a href="catalogo.html">🎬 Catálogo</a>
         <a href="pedidos.html">📝 Pedidos</a>
         <a href="feed.html">📰 Feed</a>
@@ -190,6 +191,7 @@
 <!-- ═══ MOBILE NAV MENU ═══ -->
 <div class="mobile-nav-menu" id="mobileNavMenu" aria-label="Menu de navegação">
   <a href="como-usar.html">❓ Como Usar</a>
+    <a href="index.html?tutorial=1">🎬 Tour guiado</a>
   <a href="perfil.html">👤 Meu Perfil</a>
   <a href="index.html">🏠 Início</a>
   <a href="filmes.html">🎥 Filmes</a>
@@ -432,6 +434,23 @@
   </div>
 </section>
 
+<!-- ═══ ELENCO (15 atores aleatórios por sessão) ═══ -->
+<section class="content-section elenco-home" id="elencoHomeSection" hidden>
+  <div class="section-header">
+    <h2 class="section-title">🎭 Elenco</h2>
+    <a href="elenco.html" class="see-all-link">Ver todos <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg></a>
+  </div>
+  <div class="carousel-wrap">
+    <button class="carousel-arrow prev" id="elencoPrev" aria-label="Anterior">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="carousel-track elenco-track" id="elencoTrack" aria-label="Elenco"></div>
+    <button class="carousel-arrow next" id="elencoNext" aria-label="Próximo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+    </button>
+  </div>
+</section>
+
 <!-- ═══ SÉRIES RECENTES ═══ -->
 <section class="content-section">
   <div class="section-header">
@@ -560,6 +579,7 @@
   </div>
     <div class="footer-links" style="margin-top:12px;display:flex;gap:16px;flex-wrap:wrap;justify-content:center">
       <a href="como-usar.html" style="color:var(--text-3);font-size:0.82rem;text-decoration:none">Como Usar</a>
+      <a href="index.html?tutorial=1" style="color:var(--text-3);font-size:0.82rem;text-decoration:none">Tour guiado</a>
       <a href="sobre.html" style="color:var(--text-3);font-size:0.82rem;text-decoration:none">Sobre Nós</a>
       <a href="privacidade.html" style="color:var(--text-3);font-size:0.82rem;text-decoration:none">Política de Privacidade</a>
       <a href="dmca.html" style="color:var(--text-3);font-size:0.82rem;text-decoration:none">DMCA</a>
@@ -1471,6 +1491,63 @@ async function renderPlatforms() {
 }
 
 // ── INIT ──
+/* ── ELENCO NA HOME ──────────────────────────────────────────────────────────────
+   Monta os atores a partir das colunas I (nomes) e J (fotos, separadas por vírgula) das abas de
+   filmes e séries — a mesma fonte do elenco.html. Sorteia 15 e GUARDA o sorteio na sessão
+   (sessionStorage): voltar pra home no meio da navegação não troca os atores; abrir o site de novo
+   (nova sessão) sorteia outros. */
+const ELENCO_HOME_QTD = 15, ELENCO_HOME_KEY = 'pflix_elenco_home_v1';
+function _normNomeAtor(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim(); }
+function _iniciaisAtor(n){ var p=String(n||'?').trim().split(/\s+/); return ((p[0]||'?')[0]+(p.length>1?p[p.length-1][0]:'')).toUpperCase(); }
+function _sortearAtores(itens){
+  var mapa = {};
+  itens.forEach(function(it){
+    if (!it.nomeElenco || !it.fotoElenco) return;
+    var nomes = it.nomeElenco.split(',').map(function(x){return x.trim();});
+    var fotos = it.fotoElenco.split(',').map(function(x){return x.trim();});
+    nomes.forEach(function(nome, i){
+      var foto = fotos[i];
+      if (!nome || !/^https?:\/\//i.test(foto||'')) return;       // só entra quem tem foto de verdade
+      var k = _normNomeAtor(nome);
+      if (!mapa[k]) mapa[k] = { nome: nome, foto: foto, n: 0 };
+      mapa[k].n++;
+    });
+  });
+  var lista = Object.keys(mapa).map(function(k){ return mapa[k]; });
+  for (var i = lista.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = lista[i]; lista[i] = lista[j]; lista[j] = t; }
+  return lista.slice(0, ELENCO_HOME_QTD);
+}
+function renderElencoHome(allContent){
+  var sec = document.getElementById('elencoHomeSection'), track = document.getElementById('elencoTrack');
+  if (!sec || !track) return;
+  var atores = null;
+  try { atores = JSON.parse(sessionStorage.getItem(ELENCO_HOME_KEY) || 'null'); } catch (e) {}
+  if (!Array.isArray(atores) || !atores.length) {
+    atores = _sortearAtores(allContent || []);
+    try { sessionStorage.setItem(ELENCO_HOME_KEY, JSON.stringify(atores)); } catch (e) {}
+  }
+  if (!atores.length) { sec.hidden = true; return; }       // planilha sem fotos de elenco: a seção nem aparece
+  track.innerHTML = '';
+  atores.forEach(function(a){
+    var link = document.createElement('a');
+    link.className = 'elenco-card';
+    link.href = 'elenco.html?ator=' + encodeURIComponent(a.nome);
+    link.draggable = false;
+    link.setAttribute('aria-label', a.nome);
+    var foto = document.createElement('span'); foto.className = 'elenco-foto';
+    var img = document.createElement('img');
+    img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.referrerPolicy = 'no-referrer'; img.draggable = false;
+    img.addEventListener('error', function(){ foto.classList.add('sem-foto'); foto.textContent = _iniciaisAtor(a.nome); }, { once: true });
+    img.src = a.foto;
+    foto.appendChild(img);
+    var nome = document.createElement('span'); nome.className = 'elenco-nome'; nome.textContent = a.nome;
+    link.appendChild(foto); link.appendChild(nome);
+    track.appendChild(link);
+  });
+  sec.hidden = false;
+  setupCarouselArrows('elencoTrack', 'elencoPrev', 'elencoNext');
+}
+
 async function init() {
   try {
     const [filmesRaw, seriesRaw] = await Promise.all([PipocaAPI.getFilmes(), PipocaAPI.getSeries()]);
@@ -1497,6 +1574,7 @@ window._pflixAllContent = allContent;
     const filmesShuffled = [...filmes].sort(()=>Math.random()-0.5);
     fillTrack('filmesTrack', filmesShuffled, 24);
     setupCarouselArrows('filmesTrack','filmePrev','filmeNext');
+    setTimeout(function(){ try { renderElencoHome(allContent); } catch (e) { console.warn('[elenco-home]', e); } }, 0);
 
     const seriesShuffled = [...series].sort(()=>Math.random()-0.5);
     fillTrack('seriesTrack', seriesShuffled, 24);
@@ -1761,7 +1839,10 @@ if ('serviceWorker' in navigator) {
 <script src="assets/js/pflix-vip.js"></script>
 <script src="assets/js/acesso-vip.js"></script>
  <script type="module" src="assets/js/conta.js"></script>
+<script type="module" src="assets/js/notificacoes.js"></script>
 <script type="module" src="assets/js/convite.js"></script>
 <script type="module" src="assets/js/stats.js"></script>
+<script src="assets/js/lupa-global.js" defer></script>
+<script src="assets/js/tutorial.js" defer></script>
 </body>
 </html>

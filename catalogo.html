@@ -195,6 +195,9 @@
         <option value="za">Z → A</option>
         <option value="recente">Mais recente</option>
         <option value="antigo">Mais antigo</option>
+        <option value="nota">Melhor avaliados ⭐</option>
+        <option value="curtos">Duração: mais curtos</option>
+        <option value="longos">Duração: mais longos</option>
       </select>
     </div>
 
@@ -208,15 +211,39 @@
       </div>
     </div>
 
+    <!-- Duração -->
+    <div class="filter-group">
+      <h3 class="filter-title">Duração</h3>
+      <div class="filter-radio-group filter-radio-grid">
+        <label><input type="radio" name="duracao" value="todas" checked> Todas</label>
+        <label><input type="radio" name="duracao" value="curta"> Até 90 min</label>
+        <label><input type="radio" name="duracao" value="media"> 90–120 min</label>
+        <label><input type="radio" name="duracao" value="longa"> +120 min</label>
+      </div>
+      <p class="filter-hint">Em séries vale a duração de cada episódio.</p>
+    </div>
+
+    <!-- Nota -->
+    <div class="filter-group">
+      <h3 class="filter-title">Nota</h3>
+      <div class="filter-radio-group filter-radio-grid">
+        <label><input type="radio" name="nota" value="todas" checked> Todas</label>
+        <label><input type="radio" name="nota" value="3"> ⭐ 3+</label>
+        <label><input type="radio" name="nota" value="4"> ⭐ 4+</label>
+        <label><input type="radio" name="nota" value="4.5"> ⭐ 4,5+</label>
+      </div>
+      <p class="filter-hint" id="notaHint">Nota dada pela galera do PipocaFlix. Só aparecem títulos que já foram avaliados.</p>
+    </div>
+
     <!-- Ano -->
     <div class="filter-group">
       <h3 class="filter-title">Ano</h3>
       <div class="year-range">
-        <input type="range" id="yearMin" min="1980" max="2025" value="1980">
-        <input type="range" id="yearMax" min="1980" max="2025" value="2025">
+        <input type="range" id="yearMin" min="1980" max="2026" value="1980">
+        <input type="range" id="yearMax" min="1980" max="2026" value="2026">
         <div class="year-labels">
           <span id="yearMinLabel">1980</span>
-          <span id="yearMaxLabel">2025</span>
+          <span id="yearMaxLabel">2026</span>
         </div>
       </div>
     </div>
@@ -329,7 +356,40 @@
 <script>
 const PER_PAGE = 10;
 let allContent = [], filtered = [], currentPage = 1;
-let activeFilters = { tipo:'todos', cat:null, plataforma:null, audio:'todos', yearMin:1980, yearMax:2025, sort:'default', cats:[], letra:'todos', decada:'todos' };
+let activeFilters = { tipo:'todos', cat:null, plataforma:null, audio:'todos', yearMin:1980, yearMax:2026, sort:'default', cats:[], letra:'todos', decada:'todos', duracao:'todas', nota:'todas' };
+// Limites do filtro de ano: calculados a partir dos títulos (antes era fixo 1980–2025 e, ao mexer no
+// slider, os títulos de 2026 sumiam do resultado).
+let ANO_MIN = 1980, ANO_MAX = new Date().getFullYear();
+
+// ── Duração (minutos) e nota da comunidade ──
+function duracaoMin(item) {
+  if (item._durMin !== undefined) return item._durMin;
+  let m = null;
+  const iso = (window.PipocaAPI && PipocaAPI.duracaoParaISO) ? PipocaAPI.duracaoParaISO(item.duracao) : '';
+  const mt = iso && iso.match(/^PT(?:(\d+)H)?(?:(\d+)M)?$/);
+  if (mt) m = (+mt[1] || 0) * 60 + (+mt[2] || 0);
+  item._durMin = m;
+  return m;
+}
+let _notas = null, _notasPromise = null;
+function ensureNotas() {
+  if (_notas) return Promise.resolve(_notas);
+  if (_notasPromise) return _notasPromise;
+  _notasPromise = (async () => {
+    // stats.js é um módulo: pode demorar uns instantes pra existir
+    for (let i = 0; i < 40 && !(window.PipocaStats && PipocaStats.getTodasNotas); i++) await new Promise(r => setTimeout(r, 150));
+    if (!(window.PipocaStats && PipocaStats.getTodasNotas)) throw new Error('stats-indisponivel');
+    _notas = await PipocaStats.getTodasNotas();
+    return _notas;
+  })();
+  _notasPromise.catch(() => { _notasPromise = null; });   // permite tentar de novo
+  return _notasPromise;
+}
+function notaDe(item) {
+  if (!_notas || !window.PipocaStats) return null;
+  const r = _notas[PipocaStats.chave(item)];
+  return r ? r.media : null;
+}
 let isFavMode = false;
 
 function showToast(msg,ms=2500){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),ms);}
@@ -467,7 +527,9 @@ function renderPagination(){
 function countActiveFilters() {
   let n = 0;
   if (activeFilters.audio !== 'todos') n++;
-  if (activeFilters.yearMin > 1980 || activeFilters.yearMax < 2025) n++;
+  if (activeFilters.yearMin > ANO_MIN || activeFilters.yearMax < ANO_MAX) n++;
+  if (activeFilters.duracao !== 'todas') n++;
+  if (activeFilters.nota !== 'todas') n++;
   if (activeFilters.cats.length > 0) n++;
   if (activeFilters.sort !== 'default') n++;
   return n;
@@ -498,11 +560,24 @@ function applyAllFilters() {
   if (activeFilters.audio !== 'todos') {
     result = result.filter(c => c.audio && c.audio.toLowerCase().includes(activeFilters.audio.toLowerCase()));
   }
-  if (activeFilters.yearMin > 1980 || activeFilters.yearMax < 2025) {
+  if (activeFilters.yearMin > ANO_MIN || activeFilters.yearMax < ANO_MAX) {
     result = result.filter(c => {
       const y = parseInt(c.ano);
       return !isNaN(y) && y >= activeFilters.yearMin && y <= activeFilters.yearMax;
     });
+  }
+  if (activeFilters.duracao !== 'todas') {
+    result = result.filter(c => {
+      const m = duracaoMin(c);
+      if (m == null) return false;
+      if (activeFilters.duracao === 'curta') return m <= 90;
+      if (activeFilters.duracao === 'media') return m > 90 && m <= 120;
+      return m > 120;
+    });
+  }
+  if (activeFilters.nota !== 'todas') {
+    const minimo = parseFloat(activeFilters.nota);
+    result = result.filter(c => { const n = notaDe(c); return n != null && n >= minimo; });
   }
   if (activeFilters.cats.length > 0) {
     result = result.filter(c => {
@@ -534,6 +609,15 @@ function applyAllFilters() {
   else if (activeFilters.sort === 'za') result.sort((a,b)=>(b.nome||'').localeCompare(a.nome||''));
   else if (activeFilters.sort === 'recente') result.sort((a,b)=>parseInt(b.ano||0)-parseInt(a.ano||0));
   else if (activeFilters.sort === 'antigo') result.sort((a,b)=>parseInt(a.ano||0)-parseInt(b.ano||0));
+  else if (activeFilters.sort === 'nota') {
+    const rk = c => { const r = _notas && window.PipocaStats ? _notas[PipocaStats.chave(c)] : null; return r ? r : { media: -1, qtd: 0 }; };
+    result.sort((a,b) => { const x = rk(a), y = rk(b); return (y.media - x.media) || (y.qtd - x.qtd); });
+  }
+  else if (activeFilters.sort === 'curtos' || activeFilters.sort === 'longos') {
+    const dir = activeFilters.sort === 'curtos' ? 1 : -1;
+    const dm = c => { const m = duracaoMin(c); return m == null ? null : m; };
+    result.sort((a,b) => { const x = dm(a), y = dm(b); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (x - y) * dir; });
+  }
 
   filtered = result;
   currentPage = 1;
@@ -562,10 +646,54 @@ function setupSidebarFilters() {
     catBox.appendChild(label);
   });
 
+  // Limites do ano vêm dos próprios títulos
+  (function ajustarLimitesDeAno() {
+    let mn = 9999, mx = 0;
+    allContent.forEach(c => { const y = parseInt(c.ano); if (y >= 1900 && y <= 2100) { if (y < mn) mn = y; if (y > mx) mx = y; } });
+    if (mx) { ANO_MIN = mn; ANO_MAX = Math.max(mx, new Date().getFullYear()); }
+    const a = document.getElementById('yearMin'), b = document.getElementById('yearMax');
+    a.min = b.min = ANO_MIN; a.max = b.max = ANO_MAX; a.value = ANO_MIN; b.value = ANO_MAX;
+    activeFilters.yearMin = ANO_MIN; activeFilters.yearMax = ANO_MAX;
+    document.getElementById('yearMinLabel').textContent = ANO_MIN;
+    document.getElementById('yearMaxLabel').textContent = ANO_MAX;
+  })();
+
+  // Pede as notas (só agora, quando a pessoa realmente usa Nota ou "Melhor avaliados")
+  async function comNotas(fn, voltar) {
+    const hint = document.getElementById('notaHint');
+    try {
+      hint.textContent = 'Carregando notas…';
+      await ensureNotas();
+      hint.textContent = 'Nota dada pela galera do PipocaFlix. Só aparecem títulos que já foram avaliados.';
+      fn();
+    } catch (err) {
+      console.warn('[Catálogo] notas indisponíveis:', err && err.message || err);
+      hint.textContent = 'Não consegui carregar as notas agora. Tente de novo em instantes.';
+      voltar();
+    }
+  }
+
   document.getElementById('sortSelect').addEventListener('change', e => {
-    activeFilters.sort = e.target.value;
+    const sel = e.target;
+    if (sel.value === 'nota') {
+      comNotas(() => { activeFilters.sort = 'nota'; applyAllFilters(); },
+               () => { sel.value = 'default'; activeFilters.sort = 'default'; applyAllFilters(); });
+      return;
+    }
+    activeFilters.sort = sel.value;
     applyAllFilters();
   });
+
+  document.querySelectorAll('[name=duracao]').forEach(r => r.addEventListener('change', e => {
+    activeFilters.duracao = e.target.value;
+    applyAllFilters();
+  }));
+  document.querySelectorAll('[name=nota]').forEach(r => r.addEventListener('change', e => {
+    const v = e.target.value;
+    if (v === 'todas') { activeFilters.nota = 'todas'; applyAllFilters(); return; }
+    comNotas(() => { activeFilters.nota = v; applyAllFilters(); },
+             () => { activeFilters.nota = 'todas'; document.querySelector('[name=nota][value=todas]').checked = true; applyAllFilters(); });
+  }));
 
   document.querySelectorAll('[name=audio]').forEach(r => r.addEventListener('change', e => {
     activeFilters.audio = e.target.value;
@@ -589,15 +717,19 @@ function setupSidebarFilters() {
 
   document.getElementById('clearFilters').addEventListener('click', () => {
     activeFilters.audio = 'todos';
-    activeFilters.yearMin = 1980; activeFilters.yearMax = 2025;
+    activeFilters.yearMin = ANO_MIN; activeFilters.yearMax = ANO_MAX;
+    activeFilters.duracao = 'todas'; activeFilters.nota = 'todas';
+    document.querySelector('[name=duracao][value=todas]').checked = true;
+    document.querySelector('[name=nota][value=todas]').checked = true;
+    yearMin.min = yearMax.min = ANO_MIN; yearMin.max = yearMax.max = ANO_MAX;
     activeFilters.cats = []; activeFilters.sort = 'default';
     activeFilters.letra = 'todos';
     activeFilters.decada = 'todos';
     document.getElementById('sortSelect').value = 'default';
     document.querySelectorAll('[name=audio]')[0].checked = true;
-    yearMin.value = 1980; yearMax.value = 2025;
-    document.getElementById('yearMinLabel').textContent = '1980';
-    document.getElementById('yearMaxLabel').textContent = '2025';
+    yearMin.value = ANO_MIN; yearMax.value = ANO_MAX;
+    document.getElementById('yearMinLabel').textContent = ANO_MIN;
+    document.getElementById('yearMaxLabel').textContent = ANO_MAX;
     catBox.querySelectorAll('input[type=checkbox]').forEach(cb => cb.checked=false);
     document.querySelectorAll('.letter-btn').forEach(b => b.classList.toggle('active', b.dataset.letter === 'todos'));
     document.querySelectorAll('.decade-btn').forEach(b => b.classList.toggle('active', b.dataset.decade === 'todos'));
@@ -630,8 +762,8 @@ document.querySelectorAll('.decade-btn').forEach(btn => {
   const fab = document.getElementById('filterFab');
   const sidebar = document.getElementById('catalogSidebar');
   const overlay = document.getElementById('sidebarOverlay');
-  function openSidebar() { sidebar.classList.add('open'); overlay.classList.add('open'); document.body.style.overflow='hidden'; }
-  function closeSidebar() { sidebar.classList.remove('open'); overlay.classList.remove('open'); document.body.style.overflow=''; }
+  function openSidebar() { sidebar.classList.add('open'); overlay.classList.add('open'); document.body.style.overflow='hidden'; fab.style.display='none'; }
+  function closeSidebar() { sidebar.classList.remove('open'); overlay.classList.remove('open'); document.body.style.overflow=''; fab.style.display=''; }
   fab.addEventListener('click', openSidebar);
   overlay.addEventListener('click', closeSidebar);
 })();
@@ -799,6 +931,7 @@ window.addEventListener('pflix:sync', (e) => {
 <!-- Video Slide Ad -->
 <script src="assets/js/pflix-vip.js"></script>
 <script src="assets/js/acesso-vip.js"></script><script type="module" src="assets/js/conta.js"></script>
+<script type="module" src="assets/js/notificacoes.js"></script>
 
 <!-- ═══ MENU INFERIOR MOBILE ═══ -->
 <nav class="bottom-nav-mobile" id="bottomNavMobile" aria-label="Navegação inferior">
@@ -823,5 +956,7 @@ window.addEventListener('pflix:sync', (e) => {
     <span>Shorts</span>
   </a>
 </nav>
+<script type="module" src="assets/js/stats.js"></script>
+<script src="assets/js/lupa-global.js" defer></script>
 </body>
 </html>

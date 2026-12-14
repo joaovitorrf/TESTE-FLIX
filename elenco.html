@@ -802,18 +802,8 @@ function setupBusca() {
     }, 220);
   });
 
-  // Busca no mobile search overlay também
-  document.getElementById('mobileSearchInput').addEventListener('input', e => {
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      const q = normStr(e.target.value);
-      filtradosAtores = q.length < 2
-        ? [...todosAtores]
-        : todosAtores.filter(a => normStr(a.nome).includes(q));
-      paginaAtual = 1;
-      renderizarPagina();
-    }, 220);
-  });
+  // A lupa/campo do CABEÇALHO (desktop e celular) pesquisa filmes e séries em todo o site
+  // (assets/js/lupa-global.js). O campo "Buscar ator" acima da grade é que filtra os atores.
 }
 
 // ══════════════════════════════════════════════
@@ -1028,6 +1018,7 @@ document.addEventListener('DOMContentLoaded', init);
 <!-- Video Slide Ad -->
 <script src="assets/js/pflix-vip.js"></script>
 <script src="assets/js/acesso-vip.js"></script><script type="module" src="assets/js/conta.js"></script>
+<script type="module" src="assets/js/notificacoes.js"></script>
 
 <!-- ═══ MENU INFERIOR MOBILE ═══ -->
 <nav class="bottom-nav-mobile" id="bottomNavMobile" aria-label="Navegação inferior">
@@ -1052,5 +1043,6 @@ document.addEventListener('DOMContentLoaded', init);
     <span>Shorts</span>
   </a>
 </nav>
+<script src="assets/js/lupa-global.js" defer></script>
 </body>
 </html>
