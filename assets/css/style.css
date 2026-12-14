@@ -5942,3 +5942,141 @@ button { -webkit-appearance: none; appearance: none; }
   .secao-planilha, .welcome-pill, .ep-snack, .tv-ch-capa, .ep-prog-bar span { transition: none !important; animation: none !important; }
   .secoes-sentinela span, .tv-spinner { animation-duration: 2s; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   EPISÓDIOS — cartão redesenhado (atualização de dezembro)
+   Antes: miniatura minúscula, título cortado (nowrap), sinopse solta fora do cartão e
+   sem jeito de ler inteira. Agora o .ep-item é o cartão: miniatura 16:9 grande com o nº do
+   episódio e o ▶ em cima, título que quebra linha, sinopse dentro do cartão com
+   "Ler sinopse completa". Tudo responsivo (a miniatura encolhe via --ep-thumb-w).
+   Só mexe em .ep-item (montado pelo serie.html) — nada de outras páginas.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+.ep-item {
+  --ep-thumb-w: 200px;
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  align-items: start;
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg, 18px);
+  transition: border-color .2s, box-shadow .2s;
+}
+@media (hover: hover) { .ep-item:hover { border-color: rgba(255,45,67,.35); box-shadow: 0 10px 30px rgba(0,0,0,.35); } }
+
+.ep-item > .episode-btn {
+  position: relative; width: 100%; min-width: 0;
+  padding: 0; gap: 14px; align-items: flex-start;
+  background: transparent; border: 0; border-radius: 12px; box-shadow: none;
+}
+.ep-item > .episode-btn:hover { background: transparent; box-shadow: none; transform: none; }
+.ep-item.visto > .episode-btn { opacity: .78; }
+.ep-item.proximo { border-color: var(--red); box-shadow: 0 0 0 1px var(--red) inset; }
+.ep-item.proximo > .episode-btn { border: 0; box-shadow: none; }
+
+/* miniatura grande + número e ▶ por cima */
+.ep-item .ep-thumb-wrap {
+  width: var(--ep-thumb-w); border-radius: 10px; position: relative;
+  box-shadow: 0 4px 14px rgba(0,0,0,.35);
+}
+.ep-item .ep-num {
+  position: absolute; top: 6px; left: 6px; z-index: 2;
+  width: auto; min-width: 0; padding: 3px 9px; border-radius: 999px;
+  background: rgba(0,0,0,.72); color: #fff; font-size: .72rem; letter-spacing: .03em; line-height: 1.25;
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+}
+.ep-item.visto .ep-num { background: var(--ok); }
+.ep-item .ep-play {
+  position: absolute; z-index: 2; width: 40px; height: 40px;
+  left: calc(var(--ep-thumb-w) / 2 - 20px); top: calc(var(--ep-thumb-w) * 9 / 32 - 20px);
+  box-shadow: 0 6px 18px rgba(0,0,0,.5);
+}
+
+/* título quebra em até 2 linhas (antes ficava cortado com "…") */
+.ep-item .ep-info { gap: 5px; padding-top: 2px; }
+.ep-item .ep-info .ep-name {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  white-space: normal; text-overflow: clip; overflow: hidden;
+  font-size: 1rem; font-weight: 700; line-height: 1.3;
+}
+.ep-item .ep-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .78rem; color: var(--text-3); }
+.ep-item .ep-tag-prox { margin-left: 0; }
+
+/* sinopse dentro do cartão */
+.ep-item .ep-desc-wrap { padding: 10px 2px 2px; border-top: 1px solid var(--border); }
+.ep-item .ep-desc { font-size: .9rem; line-height: 1.6; -webkit-line-clamp: 3; line-clamp: 3; }
+.ep-item.aberta .ep-desc,
+.ep-item .ep-desc.medindo { display: block; -webkit-line-clamp: unset; line-clamp: none; max-height: none; overflow: visible; }   /* destrava o corte (display:block sozinho NÃO destrava o line-clamp padrão do Chrome novo) */
+.ep-item .ep-desc-toggle {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 6px 14px; min-height: 36px;
+  border-radius: 999px; background: var(--red-soft); color: var(--red); font: 700 .8rem var(--font-body); cursor: pointer;
+}
+.ep-item .ep-desc-toggle[hidden] { display: none; }
+.ep-item .ep-desc-toggle::after { content: '▾'; font-size: .85em; transition: transform .2s; }
+.ep-item.aberta .ep-desc-toggle::after { transform: rotate(180deg); }
+.ep-item .ep-desc-toggle:hover { background: var(--red); color: #fff; }
+
+.ep-item .ep-check { align-self: start; min-width: 64px; border-radius: 12px; }
+
+/* celular / tablet pequeno */
+@media (max-width: 700px) {
+  .ep-item { --ep-thumb-w: 132px; padding: 10px; gap: 6px 8px; }
+  .ep-item > .episode-btn { gap: 11px; }
+  .ep-item .ep-info .ep-name { font-size: .93rem; }
+  .ep-item .ep-sub { font-size: .72rem; gap: 4px 6px; }
+  .ep-item .ep-play { width: 32px; height: 32px; left: calc(var(--ep-thumb-w) / 2 - 16px); top: calc(var(--ep-thumb-w) * 9 / 32 - 16px); }
+  .ep-item .ep-play svg { width: 12px; height: 12px; }
+  .ep-item .ep-check { min-width: 44px; width: 44px; height: 44px; padding: 0; border-radius: 50%; }
+  .ep-item .ep-check svg { width: 26px; height: 26px; }
+  .ep-item .ep-check .ep-ck-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .ep-item .ep-desc { font-size: .88rem; }
+}
+@media (max-width: 400px) {
+  .ep-item { --ep-thumb-w: 108px; }
+  .ep-item .ep-info .ep-name { font-size: .86rem; }
+}
+@media (min-width: 1100px) {
+  .ep-item { --ep-thumb-w: 232px; padding: 14px; }
+  .ep-item .ep-info .ep-name { font-size: 1.08rem; }
+}
+[data-theme="light"] .ep-item { background: var(--surface); box-shadow: 0 1px 4px rgba(20,22,60,.06); }
+
+/* EPISÓDIOS — telas largas: a sinopse fica AO LADO da miniatura (embaixo do título), sem deixar um buraco no cartão */
+@media (min-width: 900px) {
+  .ep-item { grid-template-columns: calc(var(--ep-thumb-w) + 14px) minmax(0, 1fr) auto; grid-template-rows: 78px auto; }
+  .ep-item > .episode-btn { grid-area: 1 / 1 / 3 / 3; align-self: start; }
+  .ep-item > .ep-check { grid-area: 1 / 3 / 2 / 4; }
+  .ep-item > .ep-desc-wrap { grid-area: 2 / 2 / 3 / 4; position: relative; z-index: 1; border-top: 0; padding: 0 2px 2px 0; align-self: start; }
+}
+
+/* ═══ ELENCO NA HOME — foto de perfil redonda ═══ */
+.elenco-track { gap: clamp(14px, 2.2vw, 28px); padding-top: 6px; padding-bottom: 10px; align-items: flex-start; }
+.elenco-card {
+  flex: 0 0 auto; width: clamp(88px, 11vw, 124px);
+  display: flex; flex-direction: column; align-items: center; gap: 9px;
+  text-align: center; text-decoration: none; color: var(--text-1);
+  -webkit-user-drag: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.elenco-foto {
+  width: 100%; aspect-ratio: 1 / 1; border-radius: 50%; overflow: hidden; display: block;
+  background: var(--panel); box-shadow: 0 0 0 2px var(--border-light), 0 6px 18px rgba(0,0,0,.4);
+  transition: transform .25s var(--ease, ease), box-shadow .25s;
+}
+.elenco-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.elenco-foto.sem-foto { display: flex; align-items: center; justify-content: center; font: 800 clamp(1.3rem, 3vw, 1.9rem) var(--font-display, inherit); color: #fff; background: linear-gradient(135deg, var(--red), #7a1224); }
+.elenco-nome { font-size: .82rem; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; max-width: 100%; }
+@media (hover: hover) { .elenco-card:hover .elenco-foto { transform: translateY(-4px) scale(1.05); box-shadow: 0 0 0 3px var(--red), 0 12px 28px rgba(0,0,0,.5); } }
+.elenco-card:focus-visible .elenco-foto { box-shadow: 0 0 0 3px var(--red); }
+.elenco-home[hidden] { display: none; }
+@media (max-width: 600px) { .elenco-nome { font-size: .76rem; } }
+
+/* ═══ CATÁLOGO — filtros novos (duração, nota) ═══ */
+.filter-radio-grid { display: grid !important; grid-template-columns: 1fr 1fr; gap: .45rem .6rem; }
+.filter-hint { margin: .55rem 0 0; font-size: .72rem; line-height: 1.4; color: var(--text-3); }
+
+/* Botão "Filtros" (celular): ficava ATRÁS da barra de navegação inferior (z-index 500 vs 950, mesma faixa
+   da tela) e só uns 3px dele apareciam. Agora fica acima da barra, respeitando a área segura do iPhone. */
+@media (max-width: 768px) {
+  .filter-mobile-fab { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); right: 1rem; }
+}
