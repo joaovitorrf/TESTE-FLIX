@@ -3,7 +3,7 @@
  * Prévia em vídeo ao passar o mouse no pôster — SÓ NO DESKTOP.
  *
  * COMO FUNCIONA
- *   • Passou o mouse num card e ficou ~0,7 s parado? Se o título tem trailer cadastrado
+ *   • Passou o mouse num card e ficou ~0,35 s parado? Se o título tem trailer cadastrado
  *     (coluna "trailer" da planilha), um vídeo mudo toca por cima do pôster. Saiu do card, rolou a
  *     página, trocou de aba ou passou de 25 s? A prévia some e o vídeo é descarregado.
  *   • Só 1 prévia por vez, e o vídeo só aparece com ele realmente tocando (sem tela preta nem
@@ -26,10 +26,11 @@
   if (window.PipocaPreview) return;
 
   var MQ = '(hover: hover) and (pointer: fine) and (min-width: 1024px)';
-  var ESPERA_MS = 700;          // mouse parado no card antes de começar
+  var ESPERA_MS = 350;          // mouse parado no card antes de começar (o vídeo só APARECE quando já está tocando, então começar cedo não "pisca")
   var MAX_MS = 25000;           // duração máxima de uma prévia
   var INICIO_S = 6;             // pula a vinheta do estúdio no começo do trailer
-  var FALLBACK_MS = 4500;       // se o YouTube não avisar que começou, mostra mesmo assim
+  var FALLBACK_MS = 3000;       // se o YouTube não avisar que começou, mostra mesmo assim
+var HANDSHAKE_MS = 200;       // de quanto em quanto tempo repete o "estou ouvindo" pro player do YouTube até ele responder
   var YT_ORIGEM = 'https://www.youtube-nocookie.com';
 
   var mq = window.matchMedia ? window.matchMedia(MQ) : null;
@@ -56,6 +57,20 @@
     if (m) return { yt: m[1] };
     if (/^https?:\/\/.+\.(mp4|webm)(\?.*)?$/i.test(url)) return { mp4: url };
     return null;
+  }
+
+  /* ── aquecimento: o que dá pra adiantar ANTES do mouse parar num card ───────
+     • preconnect: abre a conexão (DNS + TLS) com o YouTube já no primeiro card tocado
+     • mapa de trailers: baixar/montar ~30 mil títulos só no 1º hover era o que travava */
+  var _preconectou = false;
+  function preconectar() {
+    if (_preconectou) return;
+    _preconectou = true;
+    ['https://www.youtube-nocookie.com', 'https://i.ytimg.com'].forEach(function (h) {
+      var l = document.createElement('link');
+      l.rel = 'preconnect'; l.href = h; l.crossOrigin = '';
+      document.head.appendChild(l);
+    });
   }
 
   var mapa = null, carregando = null;
@@ -114,6 +129,7 @@
     if (!a) return;
     atual = null;
     a.timers.forEach(clearTimeout);
+    if (a.intervalo) { clearInterval(a.intervalo); a.intervalo = 0; }
     a.card.classList.remove('pfx-prev-on');
     if (a.el) {
       try { if (a.yt) a.el.src = 'about:blank'; else a.el.pause(); } catch (e) {}
@@ -139,7 +155,7 @@
     var camada = document.createElement('div');
     camada.className = 'pfx-prev';
     camada.setAttribute('aria-hidden', 'true');
-    var a = { card: card, camada: camada, el: null, yt: !!t.yt, timers: [], mostrou: false };
+    var a = { card: card, camada: camada, el: null, yt: !!t.yt, timers: [], mostrou: false, intervalo: 0, pronto: false };
 
     if (t.yt) {
       var f = document.createElement('iframe');
@@ -152,14 +168,23 @@
       f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
       f.addEventListener('load', function () {
         if (atual !== a) return;
-        // pede ao player pra avisar quando começar a tocar (ou der erro)
-        try {
-          var w = f.contentWindow;
-          w.postMessage(JSON.stringify({ event: 'listening', id: 'pfx', channel: 'widget' }), YT_ORIGEM);
-          ['onStateChange', 'onError'].forEach(function (ev) {
-            w.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: [ev], id: 'pfx', channel: 'widget' }), YT_ORIGEM);
-          });
-        } catch (e) {}
+        // Pede ao player pra avisar quando começar a tocar (ou der erro).
+        // O "load" do iframe dispara ANTES do player do YouTube terminar de iniciar, e uma mensagem
+        // enviada cedo demais se perde — então o pedido é repetido até chegar a 1ª resposta dele
+        // (é o que a biblioteca oficial do YouTube faz). Antes era uma tentativa só e, quando
+        // falhava, a prévia só aparecia pelo timer de segurança, vários segundos depois.
+        function handshake() {
+          if (atual !== a || a.pronto) { if (a.intervalo) { clearInterval(a.intervalo); a.intervalo = 0; } return; }
+          try {
+            var w = f.contentWindow;
+            w.postMessage(JSON.stringify({ event: 'listening', id: 'pfx', channel: 'widget' }), YT_ORIGEM);
+            ['onStateChange', 'onError'].forEach(function (ev) {
+              w.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: [ev], id: 'pfx', channel: 'widget' }), YT_ORIGEM);
+            });
+          } catch (e) {}
+        }
+        handshake();
+        a.intervalo = setInterval(handshake, HANDSHAKE_MS);
         a.timers.push(setTimeout(function () { mostrar(a); }, FALLBACK_MS));   // rede de segurança
       });
       a.el = f;
@@ -184,6 +209,7 @@
   window.addEventListener('message', function (ev) {
     var a = atual;
     if (!a || !a.yt || !a.el || ev.source !== a.el.contentWindow) return;
+    if (!a.pronto) { a.pronto = true; if (a.intervalo) { clearInterval(a.intervalo); a.intervalo = 0; } }   // o player respondeu: pode parar de insistir
     var d = ev.data;
     if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { return; } }
     if (!d || typeof d !== 'object') return;
@@ -219,6 +245,7 @@
     if (!permitido()) return;
     var card = e.target && e.target.closest ? e.target.closest('.card') : null;
     if (!card) return;
+    preconectar(); carregarMapa();                              // idempotentes: só o 1º card faz efeito
     if ((atual && atual.card === card) || (intencao && intencao.card === card)) return;
     cancelarIntencao();
     parar();                                                   // entrou em outro card
@@ -245,6 +272,17 @@
   // Redimensionou pra tela pequena / ligou economia de dados no meio do caminho
   var aoMudar = function () { if (!permitido()) { cancelarIntencao(); parar(); } };
   if (mq.addEventListener) mq.addEventListener('change', aoMudar); else if (mq.addListener) mq.addListener(aoMudar);
+
+  // Pré-aquece o mapa de trailers logo após a página assentar (a página quase sempre já baixou o
+  // catálogo, então isso só reaproveita o que está em cache). Quando o mouse chega no card, já está pronto.
+  (function aquecer() {
+    var ir = function () { if (permitido()) carregarMapa(); };
+    var agendar = window.requestIdleCallback
+      ? function () { window.requestIdleCallback(ir, { timeout: 5000 }); }
+      : function () { setTimeout(ir, 2500); };
+    if (document.readyState === 'complete') agendar();
+    else window.addEventListener('load', agendar, { once: true });
+  })();
 
   window.PipocaPreview = { parar: parar, permitido: permitido };
 })();

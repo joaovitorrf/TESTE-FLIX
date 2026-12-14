@@ -25,46 +25,112 @@
 
   function save(arr) { try { localStorage.setItem(KEY, JSON.stringify(arr.slice(0, MAX))); } catch (e) {} }
 
-  function getAll() {
+  /* ── ANTI-DUPLICATA ──────────────────────────────────────────────────────────
+     Antes, "é o mesmo título?" era comparado com === no nome. Bastava o nome vir um pouco
+     diferente de outra página (maiúscula, acento, pontuação, espaço sobrando, "(2020)" no fim…)
+     pra o mesmo filme entrar duas vezes na lista de assistidos.
+     Agora a comparação usa o nome NORMALIZADO, e qualquer duplicata que já exista (neste
+     navegador ou vinda da nuvem) é eliminada sozinha na leitura — sem a pessoa fazer nada. */
+  function normSemAno(nome) {
+    var s = String(nome == null ? '' : nome).replace(/\(\s*(?:19|20)\d{2}\s*\)\s*$/, '');
+    if (Core && Core.normalizar) return Core.normalizar(s);
+    return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+  function mesmoTitulo(a, b) { var x = normSemAno(a); return x ? x === normSemAno(b) : String(a) === String(b); }
+
+  // Junta os repetidos (fica o mais recente). Devolve { lista, perdedores }.
+  function deduplicar(arr) {
+    var mapa = {}, ordem = [], perdedores = [];
+    arr.forEach(function (i) {
+      if (!i || !i.nome) return;
+      var k = normSemAno(i.nome) || String(i.nome);
+      var atual = mapa[k];
+      if (!atual) { mapa[k] = i; ordem.push(k); return; }
+      var novoGanha = (+i.ts || 0) > (+atual.ts || 0);
+      var venceu = novoGanha ? i : atual, perdeu = novoGanha ? atual : i;
+      if (!venceu.capa && perdeu.capa) venceu = Object.assign({}, venceu, { capa: perdeu.capa });
+      mapa[k] = venceu; perdedores.push(perdeu);
+    });
+    var lista = ordem.map(function (k) { return mapa[k]; });
+    if (perdedores.length) lista.sort(function (a, b) { return (+b.ts || 0) - (+a.ts || 0); });
+    return { lista: lista, perdedores: perdedores };
+  }
+
+  // Os repetidos que sumiram viram lápide — senão a cópia da nuvem voltaria a aparecer aqui.
+  function lapidarPerdedores(perdedores, vivos) {
+    if (!Core) return;
+    perdedores.forEach(function (p) {
+      var c = chaveDe(p.nome);
+      if (!vivos[c]) Core.marcarRemovido(TIPO, c, tsDepoisDe(+p.ts));
+    });
+  }
+  function chavesVivas(lista) { var v = {}; lista.forEach(function (i) { v[chaveDe(i.nome)] = 1; }); return v; }
+
+  function lerBruto() {
     try {
       var a = JSON.parse(localStorage.getItem(KEY) || '[]');
       return Array.isArray(a) ? a : [];
     } catch (e) { return []; }
   }
 
+  function getAll() {
+    var r = deduplicar(lerBruto());
+    if (r.perdedores.length) {            // achou repetido guardado: conserta o armazenamento (uma vez só)
+      save(r.lista);
+      lapidarPerdedores(r.perdedores, chavesVivas(r.lista));
+      avisar();
+    }
+    return r.lista;
+  }
+
   function add(item) {
     if (!item || !item.nome) return;
     var chave = chaveDe(item.nome);
     var lapide = Core ? (Core.lerTombs(TIPO)[chave] || 0) : 0;
-    var anterior = 0;
+    var anterior = 0, capaAntes = '', descartados = [];
     var a = getAll().filter(function (i) {
-      if (i.nome === item.nome) { anterior = +i.ts || 0; return false; }
+      if (mesmoTitulo(i.nome, item.nome)) {
+        anterior = Math.max(anterior, +i.ts || 0);
+        capaAntes = capaAntes || i.capa || '';
+        descartados.push(i);
+        return false;
+      }
       return true;
     });
     a.unshift({
       nome: item.nome,
-      capa: item.capa || '',
+      capa: item.capa || capaAntes || '',
       tipo: item.tipo === 'serie' ? 'serie' : 'filme',
       ts: tsDepoisDe(Math.max(lapide, anterior))
     });
     save(a);
-    if (Core) Core.limparRemovido(TIPO, chave);
+    if (Core) {
+      Core.limparRemovido(TIPO, chave);
+      lapidarPerdedores(descartados, (function () { var v = {}; v[chave] = 1; return v; })());
+    }
     avisar();
   }
 
   function remove(nome) {
-    var anterior = 0, achou = false;
+    var achados = [];
     var a = getAll().filter(function (i) {
-      if (i.nome === nome) { anterior = +i.ts || 0; achou = true; return false; }
+      if (mesmoTitulo(i.nome, nome)) { achados.push(i); return false; }
       return true;
     });
-    if (!achou) return;
+    if (!achados.length) return;
     save(a);
-    if (Core) Core.marcarRemovido(TIPO, chaveDe(nome), tsDepoisDe(anterior));
+    if (Core) {
+      var feitos = {};
+      achados.forEach(function (i) {
+        var c = chaveDe(i.nome);
+        if (feitos[c]) return; feitos[c] = 1;
+        Core.marcarRemovido(TIPO, c, tsDepoisDe(+i.ts || 0));
+      });
+    }
     avisar();
   }
 
-  function has(nome) { return getAll().some(function (i) { return i.nome === nome; }); }
+  function has(nome) { return getAll().some(function (i) { return mesmoTitulo(i.nome, nome); }); }
 
   // "Limpar todos": cada item vira lápide — assim os outros aparelhos também esvaziam a lista.
   function clear() {
@@ -126,7 +192,18 @@
     });
 
     var depois = Object.keys(porChave).map(function (k) { return porChave[k]; })
-      .sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); }).slice(0, MAX);
+      .sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+    // a nuvem pode trazer o mesmo título com o nome um pouco diferente do que existe aqui
+    var dd = deduplicar(depois);
+    if (dd.perdedores.length) {
+      depois = dd.lista;
+      var vivos = chavesVivas(depois);
+      dd.perdedores.forEach(function (p) {
+        var c = chaveDe(p.nome);
+        if (!vivos[c]) { tombs[c] = tsDepoisDe(+p.ts); tombsMudaram = true; }
+      });
+    }
+    depois = depois.slice(0, MAX);
     var mudou = JSON.stringify(depois) !== JSON.stringify(antes);
     if (mudou) save(depois);
     if (tombsMudaram) Core.gravarTombs(TIPO, tombs);

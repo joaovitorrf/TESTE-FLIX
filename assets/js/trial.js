@@ -1,6 +1,6 @@
 /**
  * PIPOCAFLIX — trial.js
- * Teste grátis de 3 horas. Regras:
+ * Teste grátis de 24 horas. Regras:
  *
  *   1. SÓ GMAIL, e só pelo login do Google. O e-mail NÃO é mais digitado: vem da conta
  *      Google que a pessoa acabou de usar pra entrar (o Google já confirmou que ela é dona
@@ -14,7 +14,7 @@
  *      trial_devices/{deviceId} e trial_fp/{fp} (ver dispositivo.js). Se o aparelho já
  *      tem registro, outro Gmail não consegue começar teste ali.
  *
- *   4. As 3 horas continuam sendo contadas no navegador (agora − criadoEm), nunca gravadas
+ *   4. As 24 horas continuam sendo contadas no navegador (agora − criadoEm), nunca gravadas
  *      como "expiraEm".
  *
  * Firestore:
@@ -29,7 +29,7 @@ import { getFirestore, doc, getDoc, writeBatch, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js";
 import { obterDispositivo } from "./dispositivo.js";
 
-const DURACAO_MS = 3 * 60 * 60 * 1000; // 3 horas
+const DURACAO_MS = 24 * 60 * 60 * 1000; // 24 horas
 // true  = bloqueia também pela impressão digital (pega aba anônima / dados limpos,
 //         mas aparelhos idênticos podem colidir → admin libera em "Testes grátis").
 // false = só pelo código guardado no aparelho (menos falso-positivo, mais fácil de burlar).

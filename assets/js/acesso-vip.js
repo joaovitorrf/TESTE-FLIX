@@ -3,7 +3,7 @@
  * Trava o SITE INTEIRO pra quem não é VIP e não está num teste grátis ativo.
  *
  * Antes só canais.html/canal.html eram exclusivos VIP (via canais-vip.js). Agora o
- * PipocaFlix inteiro só funciona pra assinante — ou pra quem está dentro das 3 horas
+ * PipocaFlix inteiro só funciona pra assinante — ou pra quem está dentro das 24 horas
  * do teste grátis (teste-gratis.html).
  *
  * COMO FUNCIONA (mesma ideia do canais-vip.js, só que pro site inteiro):
@@ -12,8 +12,8 @@
  *      HTML de cada página — é um <div> por cima de tudo, com a rolagem travada.
  *   2. Espera o pflix-vip.js terminar de checar (ou usa o cache dele).
  *   3. Depois, se não for VIP, olha se a CONTA Google (Gmail) logada tem um teste grátis em
- *      andamento e confere no Firestore se ainda não passaram as 3 horas.
- *   4. Libera (some com a tela) se VIP.ativo OU teste ainda dentro das 3h.
+ *      andamento e confere no Firestore se ainda não passaram as 24 horas.
+ *   4. Libera (some com a tela) se VIP.ativo OU teste ainda dentro das 24h.
  *      Se for só teste, deixa uma pílula fixa no canto mostrando quanto falta.
  *   5. Senão, troca a tela por "assine ou teste grátis", sem nunca mostrar o
  *      conteúdo por trás (por isso não precisa mexer no CSS/HTML de cada página).
@@ -30,7 +30,7 @@
   const FIREBASE_PROJECT = 'pipoca-flix-43de0';
   const FIREBASE_API_KEY = 'AIzaSyDQK5iw8v0eVf6auRiVkZzaRJn_I6znbeA';
   const FS_BASE = 'https://firestore.googleapis.com/v1/projects/' + FIREBASE_PROJECT + '/databases/(default)/documents';
-  const TRIAL_MS = 3 * 60 * 60 * 1000; // 3 horas
+  const TRIAL_MS = 24 * 60 * 60 * 1000; // 24 horas
   const TIMEOUT_MS = 12000;
 
   function emailKeyOf(email) {
@@ -56,7 +56,7 @@
     } catch (e) {}
   })();
 
-  // ─── teste grátis: confere no Firestore se ainda está dentro das 3h ───
+  // ─── teste grátis: confere no Firestore se ainda está dentro das 24h ───
   // O teste agora é da CONTA Google (Gmail), não de um e-mail guardado no navegador.
   // Lê o documento com o token da própria pessoa; as regras só deixam ler o do próprio e-mail.
   async function checarTrial() {
@@ -165,14 +165,14 @@
     } else if (motivo === 'trial-expirado') {
       ico = '⏰'; titulo = 'Seu teste grátis acabou';
       var emailLogado = (window.PipocaAuth && window.PipocaAuth.getUser && window.PipocaAuth.getUser() || {}).email;
-      texto = 'As 3 horas de teste chegaram ao fim. Assine o Pipoca Flix Gold pra continuar assistindo sem limite.' +
+      texto = 'As 24 horas de teste chegaram ao fim. Assine o Pipoca Flix Gold pra continuar assistindo sem limite.' +
         (emailLogado ? ' Na hora de pagar, use este mesmo e-mail (' + emailLogado + ') — é nele que o seu VIP é liberado.' : '');
       mostrarTrial = false;
     } else {
       titulo = 'O PipocaFlix agora é só para assinantes';
       texto = estaLogado
-        ? 'Sua conta ainda não tem o Pipoca Flix Gold. Assine pra ter acesso completo, ou teste grátis por 3 horas.'
-        : 'Entre na sua conta, assine o Pipoca Flix Gold, ou teste o site de graça por 3 horas — sem precisar de cartão.';
+        ? 'Sua conta ainda não tem o Pipoca Flix Gold. Assine pra ter acesso completo, ou teste grátis por 24 horas.'
+        : 'Entre na sua conta, assine o Pipoca Flix Gold, ou teste o site de graça por 24 horas — sem precisar de cartão.';
     }
 
     overlay.innerHTML =
@@ -201,7 +201,7 @@
       ac.appendChild(b);
     } else {
       botao(motivo === 'trial-expirado' ? 'planos.html?origem=teste' : 'planos.html', '⭐ Assinar o Pipoca Flix Gold', 'pfx-av-btn--gold');
-      if (mostrarTrial) botao('teste-gratis.html', '▶ Testar 3 horas grátis', 'pfx-av-btn--trial');
+      if (mostrarTrial) botao('teste-gratis.html', '▶ Testar 24 horas grátis', 'pfx-av-btn--trial');
       if (!estaLogado) botao(loginUrl(), 'Entrar com Google');
     }
     overlay.querySelector('.pfx-av-rodape').innerHTML =

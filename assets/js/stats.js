@@ -227,6 +227,26 @@ async function getTrending(opts) {
   }
 }
 
+/* ───────── notas de TODOS os títulos (filtro "Nota" do catálogo) ─────────
+   Uma consulta só em conteudo/ (só quem já foi avaliado), guardada 1 hora no navegador.
+   Devolve { "f_nome-do-filme": { media, qtd }, ... }. Falha (regras do Firestore, offline…) → lança erro. */
+const NOTAS_CACHE_MS = 60 * 60 * 1000;
+async function getTodasNotas() {
+  try {
+    const c = JSON.parse(localStorage.getItem('pflix_notas_v1') || 'null');
+    if (c && Date.now() - c.ts < NOTAS_CACHE_MS && c.mapa) return c.mapa;
+  } catch (e) {}
+  const d = db(); if (!d) throw new Error('sem-firestore');
+  const snap = await getDocs(query(collection(d, 'conteudo'), where('qtdNotas', '>=', 1), orderBy('qtdNotas', 'desc'), limit(1500)));
+  const mapa = {};
+  snap.forEach(function (s) {
+    const x = s.data(), q = +x.qtdNotas || 0;
+    if (q > 0) mapa[s.id] = { media: (+x.somaNotas || 0) / q, qtd: q };
+  });
+  try { localStorage.setItem('pflix_notas_v1', JSON.stringify({ ts: Date.now(), mapa: mapa })); } catch (e) {}
+  return mapa;
+}
+
 /* ───────── widget de estrelas ─────────
    Ele aparece LOGO ABAIXO dos botões do filme/série (não mais lá embaixo, perto dos
    comentários) e tem cara de "ação principal": borda dourada, estrelas grandes e uma
@@ -352,4 +372,4 @@ async function montarWidget(alvo, item) {
   if (window.PipocaAuth && window.PipocaAuth.onAuthChanged) window.PipocaAuth.onAuthChanged(u => { if (u) carregarMinha(); else { minha = 0; pintar(0, ''); desenharResumo(); } });
 }
 
-window.PipocaStats = { ROTULOS, chave, semanaId, registrarView, getResumo, getMinhaNota, getMinhasNotas, avaliar, getTrending, montarWidget };
+window.PipocaStats = { ROTULOS, chave, semanaId, registrarView, getResumo, getMinhaNota, getMinhasNotas, avaliar, getTrending, getTodasNotas, montarWidget };
