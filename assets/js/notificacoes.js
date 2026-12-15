@@ -163,6 +163,7 @@ function injetarEstilo() {
 .pfx-nb.tem svg{animation:pfxSino 1.1s ease .4s 1}
 @keyframes pfxSino{0%,100%{transform:rotate(0)}15%{transform:rotate(14deg)}30%{transform:rotate(-12deg)}45%{transform:rotate(8deg)}60%{transform:rotate(-5deg)}}
 @media (prefers-reduced-motion:reduce){.pfx-nb.tem svg{animation:none}}
+@media (max-width:768px){.pfx-nb{width:34px;height:34px}.pfx-nb svg{width:17px;height:17px}.pfx-nb-badge{top:-5px;right:-5px}}
 .pfx-np{position:fixed;z-index:1200;top:64px;right:14px;width:min(390px,calc(100vw - 20px));max-height:min(540px,calc(100vh - 90px));display:flex;flex-direction:column;
   background:var(--panel,#16161f);border:1px solid var(--border-light,rgba(255,255,255,.14));border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.55);overflow:hidden;color:var(--text-1,#fff)}
 .pfx-np[hidden]{display:none}

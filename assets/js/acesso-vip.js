@@ -122,6 +122,16 @@
   text-decoration:none;transition:filter .15s ease}
 .pfx-trial-pill:hover{filter:brightness(1.1)}
 .pfx-trial-pill b{color:#ffb020}
+.pfx-trial-pill u{text-decoration:none;color:var(--red,#ff2d43);font-weight:800}
+@media (max-width:768px){
+  /* Celular: o balão ficava POR CIMA do menu inferior (bottom:18px). Agora fica logo acima dele, encostado na
+     esquerda (os botões flutuantes - Filtros, subir ao topo - ficam à direita) e com texto que se adapta. */
+  .pfx-trial-pill{display:block;left:10px;right:auto;transform:none;z-index:940;
+    bottom:calc(58px + env(safe-area-inset-bottom,0px) + 10px);max-width:calc(100vw - 132px);
+    padding:.42rem .8rem;font-size:.74rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pfx-trial-pill .pfx-tp-ex{display:none}
+}
+@media (max-width:360px){.pfx-trial-pill .pfx-tp-g{display:none}}
 @keyframes pfxAvSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.pfx-av-spin{animation:none;border-top-color:var(--red,#ff2d43);border-right-color:var(--red,#ff2d43)}}`;
     document.head.appendChild(s);
@@ -217,7 +227,7 @@
     a.id = 'pfxTrialPill';
     a.className = 'pfx-trial-pill';
     a.href = 'planos.html?origem=teste';
-    a.innerHTML = '🍿 Teste grátis: <b>' + texto + '</b> restantes · assinar';
+    a.innerHTML = '<span class="pfx-tp-t">🍿 Teste<span class="pfx-tp-g"> grátis</span>: <b>' + texto + '</b><span class="pfx-tp-ex"> restantes</span> · <u>assinar</u></span>';
     document.body.appendChild(a);
   }
 
