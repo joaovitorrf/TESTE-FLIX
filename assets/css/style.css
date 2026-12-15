@@ -6080,3 +6080,80 @@ button { -webkit-appearance: none; appearance: none; }
 @media (max-width: 768px) {
   .filter-mobile-fab { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); right: 1rem; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   CABEÇALHO NO CELULAR — a lupa nunca pode sair da tela
+   Problema: o cabeçalho tem overflow:hidden e todos os botões têm tamanho fixo. Na conta de TESTE entram o
+   botão "Seja VIP" (~100px) + o sino, o logo (PNG largo, ~170px) não encolhia, e a soma passava da largura:
+   o último item (a lupa) era cortado. Agora o LOGO é a peça que encolhe, o VIP fica compacto e os botões de
+   ação (VIP, conta, sino, tema, menu, lupa) nunca encolhem nem somem — em qualquer largura de tela.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+  .header .logo { flex: 0 1 auto !important; min-width: 0; overflow: hidden; }
+  .header .logo img { height: auto !important; max-height: 26px; width: auto !important; max-width: 100%; object-fit: contain; object-position: left center; }
+  .header .vip-btn-header, .header .auth-btn, .header .theme-toggle-btn, .header .hamburger-btn,
+  .header .search-toggle-btn, .header .pfx-nb { flex-shrink: 0; }
+}
+/* botão VIP compacto: "⭐ VIP" (o texto "Seja VIP" continua no HTML, só não aparece — leitor de tela lê normal) */
+@media (max-width: 480px) {
+  .header .vip-btn-header { font-size: 0 !important; gap: 0; letter-spacing: 0; padding: 0 11px !important; height: 34px; }
+  .header .vip-btn-header::before { content: '⭐ VIP'; font-size: .74rem; font-weight: 800; letter-spacing: .02em; }
+}
+@media (max-width: 360px) { .header { gap: 4px !important; padding: 0 8px !important; } }
+/* telas bem estreitas: o VIP vira só a estrelinha */
+@media (max-width: 340px) {
+  .header .vip-btn-header { width: 34px; padding: 0 !important; justify-content: center; }
+  .header .vip-btn-header::before { content: '⭐'; font-size: .95rem; }
+}
+/* último recurso (aparelhos minúsculos): o tema também fica só no menu, pra lupa nunca sumir */
+@media (max-width: 280px) { .header .theme-toggle-btn { display: none; } }
+/* celulares comuns (≤400px): botões redondos do cabeçalho um tico menores, pra sobrar mais espaço pro logo */
+@media (max-width: 400px) {
+  .header .auth-btn, .header .theme-toggle-btn, .header .hamburger-btn, .header .search-toggle-btn, .header .pfx-nb
+    { width: 32px !important; height: 32px !important; min-width: 32px !important; }
+  .header .vip-btn-header { height: 32px; }
+}
+@media (max-width: 340px) { .header .vip-btn-header { width: 32px; } }
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   CABEÇALHO — tablet e notebook pequeno (769–1100px) e PC em geral
+   Antes: gap fixo de 2rem, busca que não encolhia (o campo tem largura mínima própria) e logo largo que não
+   cedia espaço → entre ~770 e ~1100px o botão de tema, "Entrar" e o sino ficavam FORA da tela.
+   Agora: logo e busca encolhem; botões de ação, nunca. Abaixo de 1100px o VIP vira "⭐ VIP" e "Entrar" só ícone.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+@media (min-width: 769px) {
+  .header { gap: clamp(.5rem, 1.5vw, 2rem); }
+  .header .logo { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+  .header .logo img { height: auto !important; max-height: 36px; width: auto !important; max-width: 100%; object-fit: contain; object-position: left center; }
+  .header .search-wrapper { flex: 1 1 110px; min-width: 0; }
+  .header .search-bar { min-width: 0; }
+  .header .nav, .header .nav-dropdown, .header .vip-btn-header, .header .auth-btn, .header .theme-toggle-btn, .header .pfx-nb { flex-shrink: 0; }
+}
+@media (min-width: 769px) and (max-width: 1100px) {
+  .header .nav a { padding: 6px 9px; font-size: .82rem; }
+  .header .auth-btn { font-size: 0 !important; padding: 0 !important; width: 36px; height: 36px; justify-content: center; border-radius: 50%; }
+  .header .auth-btn svg { font-size: initial; }
+  .header .auth-btn span { display: none !important; }
+}
+@media (max-width: 1100px) {
+  .header .vip-btn-header { font-size: 0 !important; gap: 0; letter-spacing: 0; padding: 0 12px !important; height: 34px; }
+  .header .vip-btn-header::before { content: '⭐ VIP'; font-size: .76rem; font-weight: 800; letter-spacing: .02em; }
+}
+@media (max-width: 400px) { .header .vip-btn-header { height: 32px; } .header .vip-btn-header::before { font-size: .74rem; } }
+@media (max-width: 340px) { .header .vip-btn-header { width: 32px; padding: 0 !important; } .header .vip-btn-header::before { content: '⭐'; font-size: .95rem; } }
+
+/* tablet / notebook pequeno (769–1100px): a busca vira só a lupa (abre o painel de busca, o mesmo do celular).
+   O campo inteiro ficava espremido (só ícone + microfone) e encostando no botão VIP. */
+@media (min-width: 769px) and (max-width: 1100px) {
+  .header .search-wrapper { display: none !important; }
+  .header .search-toggle-btn { display: flex; width: 36px; height: 36px; margin-left: 0; }
+  .header .nav { margin-right: auto; }
+}
+
+/* notebook (1101–1280px): na conta de TESTE (que tem o botão VIP + o balão) o campo de busca ficava com 80–170px.
+   Só nesse caso ele vira lupa. Conta VIP não muda nada (tem mais espaço). */
+@media (min-width: 1101px) and (max-width: 1280px) {
+  html:not(.pflix-vip-ativo) body:not(.pflix-vip-ativo) .header .search-wrapper { display: none !important; }
+  html:not(.pflix-vip-ativo) body:not(.pflix-vip-ativo) .header .search-toggle-btn { display: flex; width: 36px; height: 36px; margin-left: 0; }
+  html:not(.pflix-vip-ativo) body:not(.pflix-vip-ativo) .header .nav { margin-right: auto; }
+}
