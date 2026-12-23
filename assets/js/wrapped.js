@@ -40,7 +40,7 @@
   const CAP_EXTRA_DIA_S = 6 * 3600;         // estimativa de "marquei como assistido": máx. 6 h por dia
   const FILME_MEDIO_S = 110 * 60;
   const SEMANAS_CAL = 16;                   // calendário: últimas 16 semanas
-  const SITE = 'pipocaflix.fun';
+  const SITE = 'pipocaflix.online';
   const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   const DIAS_SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
   const INICIAIS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
