@@ -17,7 +17,7 @@
  * A resposta fica no cache da Vercel (s-maxage), então a planilha quase nunca é lida de novo.
  */
 
-const SITE   = 'https://www.pipocaflix.fun';
+const SITE   = 'www.pipocaflix.online';
 const WORKER = 'https://autumn-pine-50da.slacarambafdsosobrenome.workers.dev';
 const CACHE_MEM_MS = 10 * 60 * 1000;
 const _mem = {};      // tipo → { linhas, ts }   (só vale enquanto a instância da função estiver "quente")
